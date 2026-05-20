@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FrizziPizzi</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            text-align: center;
+            max-width: 500px;
+            width: 100%;
+        }
+        h1 { color: #333; font-size: 24px; margin-bottom: 10px; }
+        .controls {
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            font-weight: bold;
+            flex-wrap: wrap;
+        }
+        .toggle-group {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            margin-top: 6px;
+        }
+        .toggle-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 14px;
+            border-radius: 999px;
+            border: 1px solid #4a90e2;
+            background: #ffffff;
+            color: #4a90e2;
+            cursor: pointer;
+            transition: background-color 0.2s, color 0.2s;
+            user-select: none;
+            font-size: 14px;
+        }
+        .toggle-button.active {
+            background-color: #4a90e2;
+            color: white;
+        }
+        .toggle-button input {
+            display: none;
+        }
+        .control-label {
+            width: 100%;
+            text-align: left;
+            color: #334155;
+            margin-bottom: 6px;
+        }
+        input[type="number"], select {
+            width: 50px;
+            padding: 5px;
+            font-size: 16px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            text-align: center;
+        }
+        select {
+            width: auto;
+            min-width: 120px;
+        }
+        .tempo-controls {
+            width: 100%;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+        .tempo-controls button {
+            width: auto;
+            min-width: 48px;
+            padding: 8px 12px;
+            border-radius: 14px;
+            margin-bottom: 0;
+        }
+        .tempo-display {
+            min-width: 72px;
+            padding: 8px 10px;
+            border-radius: 12px;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #1f2937;
+            font-weight: bold;
+        }
+        .sequence-container {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 20px 0;
+            min-height: 120px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 10px;
+        }
+        .step-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            background: white;
+            border-radius: 6px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+            font-size: 15px;
+        }
+        .step-num { font-weight: bold; color: #777; }
+        .step-info { color: #4a90e2; font-weight: 600; }
+        .step-name { font-weight: bold; color: #333; }
+        button {
+            background-color: #4a90e2;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 18px;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.2s;
+            width: 100%;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+        button:hover { background-color: #357abd; }
+        button:disabled { background-color: #cbd5e1; cursor: not-allowed; }
+        .btn-suona { background-color: #2ecc71; }
+        .btn-suona:hover { background-color: #27ae60; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1 id="app-title">Generatore di intervalli "FrizziPizzi"</h1>
+    
+    <div class="controls">
+        <div class="control-label" id="lang-label">Lingua:</div>
+        <select id="language-select" onchange="cambiaLingua(this.value)">
+            <option value="it">Italiano</option>
+            <option value="en">English</option>
+        </select>
+    </div>
+
+    <div class="controls">
+        <label for="id-num-intervalli" id="num-label">Numero di intervalli:</label>
+        <input type="number" id="id-num-intervalli" min="1" max="8" value="3">
+    </div>
+
+    <div class="controls">
+        <div class="control-label" id="intervals-label">Intervalli da usare:</div>
+        <div class="toggle-group" id="interval-buttons"></div>
+    </div>
+
+    <div class="controls" id="direction-controls">
+        <div class="control-label" id="direction-label">Direzione:</div>
+        <label class="toggle-button active">
+            <input type="radio" name="direzione" value="Entrambi" checked>
+            <span id="both-label">Entrambi</span>
+        </label>
+        <label class="toggle-button">
+            <input type="radio" name="direzione" value="Asc">
+            <span id="ascend-label">Solo ascendenti</span>
+        </label>
+        <label class="toggle-button">
+            <input type="radio" name="direzione" value="Disc">
+            <span id="descend-label">Solo discendenti</span>
+        </label>
+    </div>
+
+    <div class="controls" id="mode-controls">
+        <div class="control-label" id="mode-label">Modalità riproduzione:</div>
+        <label class="toggle-button active">
+            <input type="radio" name="playMode" value="firstOnly" checked>
+            <span id="first-label">Primo intervallo doppio</span>
+        </label>
+        <label class="toggle-button">
+            <input type="radio" name="playMode" value="allDouble">
+            <span id="all-label">Tutti gli intervalli doppi</span>
+        </label>
+    </div>
+
+    <div class="controls tempo-controls" id="tempo-controls">
+        <div class="control-label" id="tempo-label">Tempo tra intervalli:</div>
+        <button type="button" onclick="modificaTempoIntervalli(-0.1)">-</button>
+        <span id="tempo-valore" class="tempo-display">1.40s</span>
+        <button type="button" onclick="modificaTempoIntervalli(0.1)">+</button>
+    </div>
+
+    <div class="sequence-container" id="sequence-display">
+        <div style="color: #94a3b8;">Premi "Genera Nuova Melodia"</div>
+    </div>
+
+    <button id="btn-genera" onclick="generaSequenza()">Genera Nuova Melodia</button>
+    <button id="btn-riproduci" class="btn-suona" onclick="suonaSequenza()" disabled>Ascolta la Melodia</button>
+</div>
+
+<script>
+    const noteNomi = [
+        { it: "Do", en: "C" },
+        { it: "Do#", en: "C#" },
+        { it: "Re", en: "D" },
+        { it: "Re#", en: "D#" },
+        { it: "Mi", en: "E" },
+        { it: "Fa", en: "F" },
+        { it: "Fa#", en: "F#" },
+        { it: "Sol", en: "G" },
+        { it: "Sol#", en: "G#" },
+        { it: "La", en: "A" },
+        { it: "La#", en: "A#" },
+        { it: "Si", en: "B" }
+    ];
+    const FREQ_DO3 = 130.81; 
+
+    const testiLingua = {
+        it: {
+            pageTitle: 'Generatore di intervalli casuale "FrizziPizzi"',
+            appTitle: 'Generatore di intervalli casuale "FrizziPizzi"',
+            numLabel: 'Numero di intervalli:',
+            intervalsLabel: 'Intervalli da usare:',
+            directionLabel: 'Direzione:',
+            both: 'Entrambi',
+            ascend: 'Solo ascendenti',
+            descend: 'Solo discendenti',
+            modeLabel: 'Modalità riproduzione:',
+            firstOnly: 'Primo intervallo doppio',
+            allDouble: 'Tutti gli intervalli doppi',
+            tempoLabel: 'Tempo tra intervalli:',
+            generate: 'Genera Nuova Melodia',
+            listen: 'Ascolta la Melodia',
+            placeholder: 'Premi "Genera Nuova Melodia"',
+            languageLabel: 'Lingua:',
+            directionAsc: 'Ascendente',
+            directionDesc: 'Discendente'
+        },
+        en: {
+            pageTitle: '"FrizziPizzi" random interval generator',
+            appTitle: '"FrizziPizzi" random interval generator',
+            numLabel: 'Number of intervals:',
+            intervalsLabel: 'Intervals to use:',
+            directionLabel: 'Direction:',
+            both: 'Both',
+            ascend: 'Ascending only',
+            descend: 'Descending only',
+            modeLabel: 'Playback mode:',
+            firstOnly: 'First interval double',
+            allDouble: 'All intervals double',
+            tempoLabel: 'Time between intervals:',
+            generate: 'Generate New Melody',
+            listen: 'Listen to the Melody',
+            placeholder: 'Press "Generate New Melody"',
+            languageLabel: 'Language:',
+            directionAsc: 'Ascending',
+            directionDesc: 'Descending'
+        }
+    };
+    let linguaCorrente = 'it';
+
+    const intervalli = [
+        { nomeIt: "Unisono", nomeEn: "Unison", semitoni: 0 },
+        { nomeIt: "2ª Minore", nomeEn: "Minor 2nd", semitoni: 1 },
+        { nomeIt: "2ª Maggiore", nomeEn: "Major 2nd", semitoni: 2 },
+        { nomeIt: "3ª Minore", nomeEn: "Minor 3rd", semitoni: 3 },
+        { nomeIt: "3ª Maggiore", nomeEn: "Major 3rd", semitoni: 4 },
+        { nomeIt: "4ª Giusta", nomeEn: "Perfect 4th", semitoni: 5 },
+        { nomeIt: "Tritono", nomeEn: "Tritone", semitoni: 6 },
+        { nomeIt: "5ª Giusta", nomeEn: "Perfect 5th", semitoni: 7 },
+        { nomeIt: "6ª Minore", nomeEn: "Minor 6th", semitoni: 8 },
+        { nomeIt: "6ª Maggiore", nomeEn: "Major 6th", semitoni: 9 },
+        { nomeIt: "7ª Minore", nomeEn: "Minor 7th", semitoni: 10 },
+        { nomeIt: "7ª Maggiore", nomeEn: "Major 7th", semitoni: 11 },
+        { nomeIt: "Ottava", nomeEn: "Octave", semitoni: 12 }
+    ];
+    const semitoniMin = 12;
+    const semitoniMax = 36; // due ottave complete da Do3 a Do5
+
+    let audioCtx = null;
+    let sequenzaCorrente = [];
+    let tempoTraIntervalli = 1.4;
+    const tempoTraIntervalliMin = 0.8;
+    const tempoTraIntervalliMax = 3.0;
+    const tempoTraIntervalliStep = 0.1;
+
+    document.addEventListener('DOMContentLoaded', () => {
+        inizializzaIntervalliControlli();
+        inizializzaDirezioneBottoni();
+        inizializzaModalitaBottoni();
+        aggiornaTempoDisplay();
+        aggiornaTestiLingua();
+    });
+
+    function inizializzaIntervalliControlli() {
+        const container = document.getElementById('interval-buttons');
+        container.innerHTML = '';
+
+        intervalli.forEach((intervallo) => {
+            const label = document.createElement('label');
+            label.className = 'toggle-button active';
+
+            const input = document.createElement('input');
+            input.type = 'checkbox';
+            input.checked = true;
+            input.dataset.semitoni = intervallo.semitoni;
+            input.dataset.nomeIt = intervallo.nomeIt;
+            input.dataset.nomeEn = intervallo.nomeEn;
+            input.addEventListener('change', () => {
+                label.classList.toggle('active', input.checked);
+            });
+
+            const span = document.createElement('span');
+            span.textContent = linguaCorrente === 'en' ? intervallo.nomeEn : intervallo.nomeIt;
+
+            label.appendChild(input);
+            label.appendChild(span);
+            container.appendChild(label);
+        });
+    }
+
+    function inizializzaDirezioneBottoni() {
+        const radios = document.querySelectorAll('input[name="direzione"]');
+        radios.forEach((radio) => {
+            radio.addEventListener('change', () => {
+                radios.forEach((other) => {
+                    const parent = other.closest('.toggle-button');
+                    if (parent) parent.classList.toggle('active', other.checked);
+                });
+            });
+        });
+    }
+
+    function inizializzaModalitaBottoni() {
+        const radios = document.querySelectorAll('input[name="playMode"]');
+        radios.forEach((radio) => {
+            radio.addEventListener('change', () => {
+                radios.forEach((other) => {
+                    const parent = other.closest('.toggle-button');
+                    if (parent) parent.classList.toggle('active', other.checked);
+                });
+            });
+        });
+    }
+
+    function ottieniPlayMode() {
+        const radio = document.querySelector('input[name="playMode"]:checked');
+        return radio ? radio.value : 'firstOnly';
+    }
+
+    function ottieniIntervalliSelezionati() {
+        const inputs = document.querySelectorAll('#interval-buttons input[type="checkbox"]');
+        const selezionati = Array.from(inputs)
+            .filter((input) => input.checked)
+            .map((input) => ({
+                nomeIt: input.dataset.nomeIt,
+                nomeEn: input.dataset.nomeEn,
+                semitoni: Number(input.dataset.semitoni)
+            }));
+
+        return selezionati.length > 0 ? selezionati : intervalli.slice();
+    }
+
+    function ottieniDirezioneScelta() {
+        const radio = document.querySelector('input[name="direzione"]:checked');
+        return radio ? radio.value : 'Entrambi';
+    }
+
+    function aggiornaTestiLingua() {
+        const testi = testiLingua[linguaCorrente];
+        document.title = testi.pageTitle;
+        document.getElementById('app-title').textContent = testi.appTitle;
+        document.getElementById('num-label').textContent = testi.numLabel;
+        document.getElementById('intervals-label').textContent = testi.intervalsLabel;
+        document.getElementById('direction-label').textContent = testi.directionLabel;
+        document.getElementById('both-label').textContent = testi.both;
+        document.getElementById('ascend-label').textContent = testi.ascend;
+        document.getElementById('descend-label').textContent = testi.descend;
+        document.getElementById('mode-label').textContent = testi.modeLabel;
+        document.getElementById('first-label').textContent = testi.firstOnly;
+        document.getElementById('all-label').textContent = testi.allDouble;
+        document.getElementById('tempo-label').textContent = testi.tempoLabel;
+        document.getElementById('btn-genera').textContent = testi.generate;
+        document.getElementById('btn-riproduci').textContent = testi.listen;
+        document.getElementById('lang-label').textContent = testi.languageLabel;
+        aggiornaSegnapostoLingua();
+    }
+
+    function aggiornaSegnapostoLingua() {
+        const display = document.getElementById('sequence-display');
+        if (sequenzaCorrente.length === 0) {
+            display.innerHTML = `<div style="color: #94a3b8;">${testiLingua[linguaCorrente].placeholder}</div>`;
+        }
+    }
+
+    function aggiornaVisualizzazioneSequenza() {
+        if (sequenzaCorrente.length === 0) return;
+
+        let htmlOutput = '';
+        sequenzaCorrente.forEach((item, i) => {
+            const nomeIntervallo = linguaCorrente === 'en' ? item.nomeEn : item.nomeIt;
+            const direzioneTesto = item.direzione === 'Asc'
+            ? testiLingua[linguaCorrente].directionAsc
+            : testiLingua[linguaCorrente].directionDesc;
+        htmlOutput += `
+                <div class="step-row">
+                    <span class="step-num">#${i + 1}</span>
+                    <span class="step-info">${item.notaPartenza} (${direzioneTesto})</span>
+                    <span class="step-name">${nomeIntervallo}</span>
+                </div>
+            `;
+        });
+        document.getElementById('sequence-display').innerHTML = htmlOutput;
+    }
+
+    function cambiaLingua(lang) {
+        linguaCorrente = lang;
+        inizializzaIntervalliControlli();
+        aggiornaTestiLingua();
+        aggiornaVisualizzazioneSequenza();
+    }
+
+    function selezionaIntervalloConLimiti(intervalliSelezionati, semitoniCorrenti, direzionePreferita) {
+        const validi = intervalliSelezionati.filter((intervallo) => {
+            return (semitoniCorrenti + intervallo.semitoni <= semitoniMax)
+                || (semitoniCorrenti - intervallo.semitoni >= semitoniMin);
+        });
+
+        const intervalloScelto = validi.length > 0
+            ? validi[Math.floor(Math.random() * validi.length)]
+            : { nomeIt: 'Unisono', nomeEn: 'Unison', semitoni: 0 };
+
+        const canAsc = semitoniCorrenti + intervalloScelto.semitoni <= semitoniMax;
+        const canDisc = semitoniCorrenti - intervalloScelto.semitoni >= semitoniMin;
+        let direzione = direzionePreferita;
+
+        if (direzione === 'Entrambi') {
+            if (canAsc && canDisc) {
+                direzione = Math.random() > 0.5 ? 'Asc' : 'Disc';
+            } else if (canAsc) {
+                direzione = 'Asc';
+            } else if (canDisc) {
+                direzione = 'Disc';
+            } else {
+                direzione = 'Asc';
+            }
+        } else {
+            if (direzione === 'Asc' && !canAsc && canDisc) {
+                direzione = 'Disc';
+            }
+            if (direzione === 'Disc' && !canDisc && canAsc) {
+                direzione = 'Asc';
+            }
+            if ((direzione === 'Asc' && !canAsc) || (direzione === 'Disc' && !canDisc)) {
+                direzione = 'Asc';
+            }
+        }
+
+        return { intervalloScelto, direzione };
+    }
+
+    function modificaTempoIntervalli(delta) {
+        tempoTraIntervalli = Math.min(tempoTraIntervalliMax, Math.max(tempoTraIntervalliMin, +(tempoTraIntervalli + delta).toFixed(2)));
+        aggiornaTempoDisplay();
+    }
+
+    function aggiornaTempoDisplay() {
+        const display = document.getElementById('tempo-valore');
+        if (display) display.textContent = tempoTraIntervalli.toFixed(2) + 's';
+    }
+
+    function inizializzaAudio() {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+    }
+
+    function ottieniFreqDaSemitoni(semitoniTotali) {
+        return FREQ_DO3 * Math.pow(2, semitoniTotali / 12);
+    }
+
+    function ottieniNomeNota(semitoniTotali) {
+        let indiceMappa = semitoniTotali % 12;
+        if (indiceMappa < 0) indiceMappa += 12;
+        const nota = noteNomi[indiceMappa];
+        return nota ? nota[linguaCorrente] || nota.it : '';
+    }
+
+    function suonaNotaPremium(frequenza, partenza, durata) {
+        const t = audioCtx.currentTime + partenza;
+        
+        const oscFondo = audioCtx.createOscillator();
+        oscFondo.type = 'sine';
+        oscFondo.frequency.setValueAtTime(frequenza, t);
+
+        const oscCalore = audioCtx.createOscillator();
+        oscCalore.type = 'triangle';
+        oscCalore.frequency.setValueAtTime(frequenza, t);
+
+        const oscAttacco = audioCtx.createOscillator();
+        oscAttacco.type = 'square';
+        oscAttacco.frequency.setValueAtTime(frequenza * 2, t);
+
+        const gainFondo = audioCtx.createGain();
+        gainFondo.gain.setValueAtTime(0.2, t);
+
+        const gainCalore = audioCtx.createGain();
+        gainCalore.gain.setValueAtTime(0.15, t);
+
+        const gainAttacco = audioCtx.createGain();
+        gainAttacco.gain.setValueAtTime(0.04, t);
+        gainAttacco.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+
+        const filtro = audioCtx.createBiquadFilter();
+        filtro.type = 'lowpass';
+        filtro.Q.setValueAtTime(1, t);
+        filtro.frequency.setValueAtTime(1200, t);
+        filtro.frequency.exponentialRampToValueAtTime(300, t + durata);
+
+        const gainMaster = audioCtx.createGain();
+        gainMaster.gain.setValueAtTime(0, t);
+        gainMaster.gain.linearRampToValueAtTime(0.8, t + 0.01);
+        gainMaster.gain.exponentialRampToValueAtTime(0.3, t + 0.15);
+        gainMaster.gain.setValueAtTime(0.3, t + durata - 0.1); 
+        gainMaster.gain.exponentialRampToValueAtTime(0.0001, t + durata);
+
+        oscFondo.connect(gainFondo);
+        oscCalore.connect(gainCalore);
+        oscAttacco.connect(gainAttacco);
+
+        gainFondo.connect(filtro);
+        gainCalore.connect(filtro);
+        gainAttacco.connect(filtro);
+
+        filtro.connect(gainMaster);
+        gainMaster.connect(audioCtx.destination);
+
+        oscFondo.start(t);
+        oscCalore.start(t);
+        oscAttacco.start(t);
+
+        oscFondo.stop(t + durata);
+        oscCalore.stop(t + durata);
+        oscAttacco.stop(t + durata);
+    }
+
+    function generaSequenza() {
+        inizializzaAudio();
+        const numIntervalli = parseInt(document.getElementById('id-num-intervalli').value) || 3;
+        const intervalliSelezionati = ottieniIntervalliSelezionati();
+        const direzionePreferita = ottieniDirezioneScelta();
+        sequenzaCorrente = [];
+        
+        let htmlOutput = "";
+        let semitoniCorrenti = 12 + Math.floor(Math.random() * 12);
+
+        for (let i = 0; i < numIntervalli; i++) {
+            const notaPartenzaNome = ottieniNomeNota(semitoniCorrenti);
+            const freqPartenza = ottieniFreqDaSemitoni(semitoniCorrenti);
+            
+            const scelta = selezionaIntervalloConLimiti(intervalliSelezionati, semitoniCorrenti, direzionePreferita);
+        const intervalloScelto = scelta.intervalloScelto;
+        const direzione = scelta.direzione;
+
+        let modificaSemitoni = direzione === 'Asc' ? intervalloScelto.semitoni : -intervalloScelto.semitoni;
+            let semitoniArrivo = semitoniCorrenti + modificaSemitoni;
+            
+            const freqArrivo = ottieniFreqDaSemitoni(semitoniArrivo);
+
+            sequenzaCorrente.push({
+                f1: freqPartenza,
+                f2: freqArrivo,
+                nomeIt: intervalloScelto.nomeIt,
+                nomeEn: intervalloScelto.nomeEn,
+                notaPartenza: notaPartenzaNome,
+                direzione: direzione
+            });
+
+            htmlOutput += `
+                <div class="step-row">
+                    <span class="step-num">#${i + 1}</span>
+                    <span class="step-info">${notaPartenzaNome} (${direzione})</span>
+                    <span class="step-name">${linguaCorrente === 'en' ? intervalloScelto.nomeEn : intervalloScelto.nomeIt}</span>
+                </div>
+            `;
+
+            semitoniCorrenti = semitoniArrivo;
+        }
+
+        document.getElementById('sequence-display').innerHTML = htmlOutput;
+        document.getElementById('btn-riproduci').disabled = false;
+
+        suonaSequenza();
+    }
+
+    function suonaSequenza() {
+        if (sequenzaCorrente.length === 0) return;
+
+        const playMode = ottieniPlayMode();
+        let tempoCumulato = 0;
+
+        if (playMode === 'allDouble') {
+            sequenzaCorrente.forEach((coppia) => {
+                suonaNotaPremium(coppia.f1, tempoCumulato, 0.6);
+                suonaNotaPremium(coppia.f2, tempoCumulato + tempoTraIntervalli/2, 0.6);
+                tempoCumulato += tempoTraIntervalli;
+            });
+            return;
+        }
+
+        // Modalità predefinita: primo intervallo doppio, poi solo le note finali
+        suonaNotaPremium(sequenzaCorrente[0].f1, tempoCumulato, 0.6);
+        suonaNotaPremium(sequenzaCorrente[0].f2, tempoCumulato + tempoTraIntervalli/2, 0.6);
+        tempoCumulato += tempoTraIntervalli;
+
+        for (let i = 1; i < sequenzaCorrente.length; i++) {
+            suonaNotaPremium(sequenzaCorrente[i].f2, tempoCumulato, 0.6);
+            tempoCumulato += tempoTraIntervalli/2;
+        }
+    }
+</script>
+
+</body>
+</html>
