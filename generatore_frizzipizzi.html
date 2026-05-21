@@ -78,6 +78,11 @@
             border: 1px solid #ccc;
             text-align: center;
         }
+        input[type="range"] {
+            width: 100%;
+            max-width: 200px;
+            cursor: pointer;
+        }
         select {
             width: auto;
             min-width: 120px;
@@ -146,6 +151,14 @@
         button:disabled { background-color: #cbd5e1; cursor: not-allowed; }
         .btn-suona { background-color: #2ecc71; }
         .btn-suona:hover { background-color: #27ae60; }
+        .btn-secondary {
+            background-color: #94a3b8;
+            width: auto;
+            padding: 8px 20px;
+            font-size: 14px;
+            margin-bottom: 0;
+        }
+        .btn-secondary:hover { background-color: #64748b; }
     </style>
 </head>
 <body>
@@ -200,13 +213,18 @@
     </div>
 
     <div class="controls tempo-controls" id="tempo-controls">
-        <div class="control-label" id="tempo-label">Tempo tra intervalli:</div>
-        <button type="button" onclick="modificaTempoIntervalli(-0.1)">-</button>
-        <span id="tempo-valore" class="tempo-display">1.40s</span>
-        <button type="button" onclick="modificaTempoIntervalli(0.1)">+</button>
+        <div class="control-label" id="tempo-label">BPM:</div>
+        <button type="button" onclick="modificaBPM(-1)">-</button>
+        <input type="range" id="bpm-slider" min="10" max="120" value="60" oninput="impostaBPM(this.value)">
+        <button type="button" onclick="modificaBPM(1)">+</button>
+        <span id="tempo-valore" class="tempo-display">60 BPM</span>
     </div>
 
-    <div class="sequence-container" id="sequence-display">
+    <div class="controls" style="margin-bottom: 0;">
+        <button id="btn-toggle-view" class="btn-secondary" onclick="toggleSequenceView()">Nascondi Sequenza</button>
+    </div>
+
+    <div class="sequence-container" id="sequence-display" style="display: none;">
         <div style="color: #94a3b8;">Premi "Genera Nuova Melodia"</div>
     </div>
 
@@ -244,13 +262,15 @@
             modeLabel: 'Modalità riproduzione:',
             firstOnly: 'Primo intervallo doppio',
             allDouble: 'Tutti gli intervalli doppi',
-            tempoLabel: 'Tempo tra intervalli:',
+            tempoLabel: 'BPM:',
             generate: 'Genera Nuova Melodia',
             listen: 'Ascolta la Melodia',
             placeholder: 'Premi "Genera Nuova Melodia"',
             languageLabel: 'Lingua:',
             directionAsc: 'Ascendente',
-            directionDesc: 'Discendente'
+            directionDesc: 'Discendente',
+            hideSequence: 'Nascondi Sequenza',
+            showSequence: 'Mostra Sequenza'
         },
         en: {
             pageTitle: '"FrizziPizzi" random interval generator',
@@ -264,13 +284,15 @@
             modeLabel: 'Playback mode:',
             firstOnly: 'First interval double',
             allDouble: 'All intervals double',
-            tempoLabel: 'Time between intervals:',
+            tempoLabel: 'BPM:',
             generate: 'Generate New Melody',
             listen: 'Listen to the Melody',
             placeholder: 'Press "Generate New Melody"',
             languageLabel: 'Language:',
             directionAsc: 'Ascending',
-            directionDesc: 'Descending'
+            directionDesc: 'Descending',
+            hideSequence: 'Hide Sequence',
+            showSequence: 'Show Sequence'
         }
     };
     let linguaCorrente = 'it';
@@ -295,10 +317,10 @@
 
     let audioCtx = null;
     let sequenzaCorrente = [];
-    let tempoTraIntervalli = 1.4;
-    const tempoTraIntervalliMin = 0.8;
-    const tempoTraIntervalliMax = 3.0;
-    const tempoTraIntervalliStep = 0.1;
+    let bpm = 60;
+    const bpmMin = 10;
+    const bpmMax = 120;
+    let sequenzaVisibile = false;
 
     document.addEventListener('DOMContentLoaded', () => {
         inizializzaIntervalliControlli();
@@ -399,6 +421,7 @@
         document.getElementById('btn-genera').textContent = testi.generate;
         document.getElementById('btn-riproduci').textContent = testi.listen;
         document.getElementById('lang-label').textContent = testi.languageLabel;
+        aggiornaTestoBottoneToggle();
         aggiornaSegnapostoLingua();
     }
 
@@ -434,6 +457,20 @@
         inizializzaIntervalliControlli();
         aggiornaTestiLingua();
         aggiornaVisualizzazioneSequenza();
+    }
+
+    function toggleSequenceView() {
+        sequenzaVisibile = !sequenzaVisibile;
+        const display = document.getElementById('sequence-display');
+        display.style.display = sequenzaVisibile ? 'flex' : 'none';
+        aggiornaTestoBottoneToggle();
+    }
+
+    function aggiornaTestoBottoneToggle() {
+        const btn = document.getElementById('btn-toggle-view');
+        if (btn) {
+            btn.textContent = sequenzaVisibile ? testiLingua[linguaCorrente].hideSequence : testiLingua[linguaCorrente].showSequence;
+        }
     }
 
     function selezionaIntervalloConLimiti(intervalliSelezionati, semitoniCorrenti, direzionePreferita) {
@@ -475,14 +512,22 @@
         return { intervalloScelto, direzione };
     }
 
-    function modificaTempoIntervalli(delta) {
-        tempoTraIntervalli = Math.min(tempoTraIntervalliMax, Math.max(tempoTraIntervalliMin, +(tempoTraIntervalli + delta).toFixed(2)));
+    function modificaBPM(delta) {
+        impostaBPM(bpm + delta);
+    }
+
+    function impostaBPM(nuovoValore) {
+        bpm = Math.min(bpmMax, Math.max(bpmMin, parseInt(nuovoValore)));
         aggiornaTempoDisplay();
     }
 
     function aggiornaTempoDisplay() {
         const display = document.getElementById('tempo-valore');
-        if (display) display.textContent = tempoTraIntervalli.toFixed(2) + 's';
+        if (display) display.textContent = bpm + ' BPM';
+        const slider = document.getElementById('bpm-slider');
+        if (slider && parseInt(slider.value) !== bpm) {
+            slider.value = bpm;
+        }
     }
 
     function inizializzaAudio() {
@@ -614,24 +659,26 @@
 
         const playMode = ottieniPlayMode();
         let tempoCumulato = 0;
+        const tempoTraIntervalli = 60 / bpm;
+        const durataNota = Math.min(0.6, tempoTraIntervalli * 0.8);
 
         if (playMode === 'allDouble') {
             sequenzaCorrente.forEach((coppia) => {
-                suonaNotaPremium(coppia.f1, tempoCumulato, 0.6);
-                suonaNotaPremium(coppia.f2, tempoCumulato + tempoTraIntervalli/2, 0.6);
-                tempoCumulato += tempoTraIntervalli;
+                suonaNotaPremium(coppia.f1, tempoCumulato, durataNota);
+                suonaNotaPremium(coppia.f2, tempoCumulato + tempoTraIntervalli, durataNota);
+                tempoCumulato += tempoTraIntervalli * 2;
             });
             return;
         }
 
         // Modalità predefinita: primo intervallo doppio, poi solo le note finali
-        suonaNotaPremium(sequenzaCorrente[0].f1, tempoCumulato, 0.6);
-        suonaNotaPremium(sequenzaCorrente[0].f2, tempoCumulato + tempoTraIntervalli/2, 0.6);
-        tempoCumulato += tempoTraIntervalli;
+        suonaNotaPremium(sequenzaCorrente[0].f1, tempoCumulato, durataNota);
+        suonaNotaPremium(sequenzaCorrente[0].f2, tempoCumulato + tempoTraIntervalli, durataNota);
+        tempoCumulato += tempoTraIntervalli * 2;
 
         for (let i = 1; i < sequenzaCorrente.length; i++) {
-            suonaNotaPremium(sequenzaCorrente[i].f2, tempoCumulato, 0.6);
-            tempoCumulato += tempoTraIntervalli/2;
+            suonaNotaPremium(sequenzaCorrente[i].f2, tempoCumulato, durataNota);
+            tempoCumulato += tempoTraIntervalli;
         }
     }
 </script>
