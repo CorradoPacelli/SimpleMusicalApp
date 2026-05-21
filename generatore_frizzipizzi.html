@@ -474,42 +474,33 @@
     }
 
     function selezionaIntervalloConLimiti(intervalliSelezionati, semitoniCorrenti, direzionePreferita) {
-        const validi = intervalliSelezionati.filter((intervallo) => {
-            return (semitoniCorrenti + intervallo.semitoni <= semitoniMax)
-                || (semitoniCorrenti - intervallo.semitoni >= semitoniMin);
-        });
-
-        const intervalloScelto = validi.length > 0
-            ? validi[Math.floor(Math.random() * validi.length)]
+        const intervalloScelto = intervalliSelezionati.length > 0
+            ? intervalliSelezionati[Math.floor(Math.random() * intervalliSelezionati.length)]
             : { nomeIt: 'Unisono', nomeEn: 'Unison', semitoni: 0 };
 
         const canAsc = semitoniCorrenti + intervalloScelto.semitoni <= semitoniMax;
         const canDisc = semitoniCorrenti - intervalloScelto.semitoni >= semitoniMin;
+        
         let direzione = direzionePreferita;
+        let saltoOttava = null;
 
         if (direzione === 'Entrambi') {
             if (canAsc && canDisc) {
                 direzione = Math.random() > 0.5 ? 'Asc' : 'Disc';
             } else if (canAsc) {
                 direzione = 'Asc';
-            } else if (canDisc) {
-                direzione = 'Disc';
             } else {
-                direzione = 'Asc';
+                direzione = 'Disc';
             }
         } else {
-            if (direzione === 'Asc' && !canAsc && canDisc) {
-                direzione = 'Disc';
-            }
-            if (direzione === 'Disc' && !canDisc && canAsc) {
-                direzione = 'Asc';
-            }
-            if ((direzione === 'Asc' && !canAsc) || (direzione === 'Disc' && !canDisc)) {
-                direzione = 'Asc';
+            if (direzione === 'Asc' && !canAsc) {
+                saltoOttava = 'Disc';
+            } else if (direzione === 'Disc' && !canDisc) {
+                saltoOttava = 'Asc';
             }
         }
 
-        return { intervalloScelto, direzione };
+        return { intervalloScelto, direzione, saltoOttava };
     }
 
     function modificaBPM(delta) {
@@ -612,17 +603,35 @@
         const direzionePreferita = ottieniDirezioneScelta();
         sequenzaCorrente = [];
         
-        let htmlOutput = "";
         let semitoniCorrenti = 12 + Math.floor(Math.random() * 12);
 
         for (let i = 0; i < numIntervalli; i++) {
-            const notaPartenzaNome = ottieniNomeNota(semitoniCorrenti);
-            const freqPartenza = ottieniFreqDaSemitoni(semitoniCorrenti);
-            
             const scelta = selezionaIntervalloConLimiti(intervalliSelezionati, semitoniCorrenti, direzionePreferita);
         const intervalloScelto = scelta.intervalloScelto;
         const direzione = scelta.direzione;
 
+            if (scelta.saltoOttava) {
+                const dirOttava = scelta.saltoOttava;
+                const notaPartenzaOttava = ottieniNomeNota(semitoniCorrenti);
+                const freqPartenzaOttava = ottieniFreqDaSemitoni(semitoniCorrenti);
+                
+                const semitoniOttava = dirOttava === 'Asc' ? 12 : -12;
+                semitoniCorrenti += semitoniOttava;
+                const freqArrivoOttava = ottieniFreqDaSemitoni(semitoniCorrenti);
+                
+                sequenzaCorrente.push({
+                    f1: freqPartenzaOttava,
+                    f2: freqArrivoOttava,
+                    nomeIt: "Ottava (Extra)",
+                    nomeEn: "Octave (Extra)",
+                    notaPartenza: notaPartenzaOttava,
+                    direzione: dirOttava
+                });
+            }
+
+            const notaPartenzaNome = ottieniNomeNota(semitoniCorrenti);
+            const freqPartenza = ottieniFreqDaSemitoni(semitoniCorrenti);
+            
         let modificaSemitoni = direzione === 'Asc' ? intervalloScelto.semitoni : -intervalloScelto.semitoni;
             let semitoniArrivo = semitoniCorrenti + modificaSemitoni;
             
@@ -637,18 +646,10 @@
                 direzione: direzione
             });
 
-            htmlOutput += `
-                <div class="step-row">
-                    <span class="step-num">#${i + 1}</span>
-                    <span class="step-info">${notaPartenzaNome} (${direzione})</span>
-                    <span class="step-name">${linguaCorrente === 'en' ? intervalloScelto.nomeEn : intervalloScelto.nomeIt}</span>
-                </div>
-            `;
-
             semitoniCorrenti = semitoniArrivo;
         }
 
-        document.getElementById('sequence-display').innerHTML = htmlOutput;
+        aggiornaVisualizzazioneSequenza();
         document.getElementById('btn-riproduci').disabled = false;
 
         suonaSequenza();
