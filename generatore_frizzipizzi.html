@@ -159,6 +159,21 @@
             margin-bottom: 0;
         }
         .btn-secondary:hover { background-color: #64748b; }
+        .btn-play-step {
+            background-color: #2ecc71;
+            width: 30px;
+            height: 30px;
+            padding: 0;
+            margin-bottom: 0;
+            margin-left: 10px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+        .btn-play-step:hover { background-color: #27ae60; }
     </style>
 </head>
 <body>
@@ -231,7 +246,11 @@
     </div>
 
     <button id="btn-genera" onclick="generaSequenza()">Genera Nuova Melodia</button>
-    <button id="btn-riproduci" class="btn-suona" onclick="suonaSequenza()" disabled>Ascolta la Melodia</button>
+    <div class="controls" style="margin-bottom: 0;">
+        <label id="play-start-text" for="play-start-index" style="color: #334155;">Suona da intervallo:</label>
+        <input type="number" id="play-start-index" min="1" value="1" disabled>
+        <button id="btn-riproduci" class="btn-suona" onclick="suonaSequenzaDaInput()" disabled style="width: auto; flex-grow: 1; margin-bottom: 0;">Ascolta la Melodia</button>
+    </div>
 </div>
 
 <script>
@@ -275,7 +294,9 @@
             showSequence: 'Mostra Sequenza',
             revealFirst: 'Rivela 1ª Nota',
             hideFirst: 'Nascondi 1ª Nota',
-            firstNoteIs: 'La prima nota è: '
+            firstNoteIs: 'La prima nota è: ',
+            playFromHere: 'Suona da qui',
+            playStartText: 'Suona da intervallo:'
         },
         en: {
             pageTitle: '"FrizziPizzi" random interval generator',
@@ -300,7 +321,9 @@
             showSequence: 'Show Sequence',
             revealFirst: 'Reveal 1st Note',
             hideFirst: 'Hide 1st Note',
-            firstNoteIs: 'The first note is: '
+            firstNoteIs: 'The first note is: ',
+            playFromHere: 'Play from here',
+            playStartText: 'Play from interval:'
         }
     };
     let linguaCorrente = 'it';
@@ -431,6 +454,7 @@
         document.getElementById('btn-genera').textContent = testi.generate;
         document.getElementById('btn-riproduci').textContent = testi.listen;
         document.getElementById('lang-label').textContent = testi.languageLabel;
+        document.getElementById('play-start-text').textContent = testi.playStartText;
         aggiornaTestoBottonePrimaNota();
         const displayPrimaNota = document.getElementById('first-note-display');
         if (displayPrimaNota.style.display !== 'none' && sequenzaCorrente.length > 0) {
@@ -458,9 +482,12 @@
             : testiLingua[linguaCorrente].directionDesc;
         htmlOutput += `
                 <div class="step-row">
-                    <span class="step-num">#${i + 1}</span>
-                    <span class="step-info">${item.notaPartenza} (${direzioneTesto})</span>
-                    <span class="step-name">${nomeIntervallo}</span>
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex: 1;">
+                        <span class="step-num">#${i + 1}</span>
+                        <span class="step-info">${item.notaPartenza} (${direzioneTesto})</span>
+                        <span class="step-name">${nomeIntervallo}</span>
+                    </div>
+                    <button class="btn-play-step" onclick="suonaSequenza(${i})" title="${testiLingua[linguaCorrente].playFromHere}">▶</button>
                 </div>
             `;
         });
@@ -701,12 +728,24 @@
 
         aggiornaVisualizzazioneSequenza();
         document.getElementById('btn-riproduci').disabled = false;
+        const playStartIndex = document.getElementById('play-start-index');
+        playStartIndex.disabled = false;
+        playStartIndex.max = sequenzaCorrente.length;
+        playStartIndex.value = 1;
 
         suonaSequenza();
     }
 
-    function suonaSequenza() {
-        if (sequenzaCorrente.length === 0) return;
+    function suonaSequenzaDaInput() {
+        const indexInput = document.getElementById('play-start-index');
+        let startIndex = parseInt(indexInput.value) || 1;
+        startIndex = Math.max(1, Math.min(sequenzaCorrente.length, startIndex));
+        indexInput.value = startIndex; // Corregge il valore se l'utente ha inserito qualcosa fuori range
+        suonaSequenza(startIndex - 1);
+    }
+
+    function suonaSequenza(startIndex = 0) {
+        if (sequenzaCorrente.length === 0 || startIndex >= sequenzaCorrente.length) return;
 
         inizializzaAudio();
         fermaAudio();
@@ -717,20 +756,21 @@
         const durataNota = Math.min(0.6, tempoTraIntervalli * 0.8);
 
         if (playMode === 'allDouble') {
-            sequenzaCorrente.forEach((coppia) => {
+            for (let i = startIndex; i < sequenzaCorrente.length; i++) {
+                const coppia = sequenzaCorrente[i];
                 suonaNotaPremium(coppia.f1, tempoCumulato, durataNota);
                 suonaNotaPremium(coppia.f2, tempoCumulato + tempoTraIntervalli, durataNota);
                 tempoCumulato += tempoTraIntervalli * 2;
-            });
+            }
             return;
         }
 
         // Modalità predefinita: primo intervallo doppio, poi solo le note finali
-        suonaNotaPremium(sequenzaCorrente[0].f1, tempoCumulato, durataNota);
-        suonaNotaPremium(sequenzaCorrente[0].f2, tempoCumulato + tempoTraIntervalli, durataNota);
+        suonaNotaPremium(sequenzaCorrente[startIndex].f1, tempoCumulato, durataNota);
+        suonaNotaPremium(sequenzaCorrente[startIndex].f2, tempoCumulato + tempoTraIntervalli, durataNota);
         tempoCumulato += tempoTraIntervalli * 2;
 
-        for (let i = 1; i < sequenzaCorrente.length; i++) {
+        for (let i = startIndex + 1; i < sequenzaCorrente.length; i++) {
             suonaNotaPremium(sequenzaCorrente[i].f2, tempoCumulato, durataNota);
             tempoCumulato += tempoTraIntervalli;
         }
