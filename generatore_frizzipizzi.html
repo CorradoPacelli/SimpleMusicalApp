@@ -220,9 +220,11 @@
         <span id="tempo-valore" class="tempo-display">60 BPM</span>
     </div>
 
-    <div class="controls" style="margin-bottom: 0;">
+    <div class="controls">
+        <button id="btn-reveal-first" class="btn-secondary" onclick="togglePrimaNota()">Rivela 1ª Nota</button>
         <button id="btn-toggle-view" class="btn-secondary" onclick="toggleSequenceView()">Nascondi Sequenza</button>
     </div>
+    <div id="first-note-display" style="display: none; color: #4a90e2; font-weight: bold; margin: 15px 0; text-align: center; font-size: 16px;"></div>
 
     <div class="sequence-container" id="sequence-display" style="display: none;">
         <div style="color: #94a3b8;">Premi "Genera Nuova Melodia"</div>
@@ -270,7 +272,10 @@
             directionAsc: 'Ascendente',
             directionDesc: 'Discendente',
             hideSequence: 'Nascondi Sequenza',
-            showSequence: 'Mostra Sequenza'
+            showSequence: 'Mostra Sequenza',
+            revealFirst: 'Rivela 1ª Nota',
+            hideFirst: 'Nascondi 1ª Nota',
+            firstNoteIs: 'La prima nota è: '
         },
         en: {
             pageTitle: '"FrizziPizzi" random interval generator',
@@ -292,7 +297,10 @@
             directionAsc: 'Ascending',
             directionDesc: 'Descending',
             hideSequence: 'Hide Sequence',
-            showSequence: 'Show Sequence'
+            showSequence: 'Show Sequence',
+            revealFirst: 'Reveal 1st Note',
+            hideFirst: 'Hide 1st Note',
+            firstNoteIs: 'The first note is: '
         }
     };
     let linguaCorrente = 'it';
@@ -316,11 +324,13 @@
     const semitoniMax = 48; // quattro otta
 
     let audioCtx = null;
+    let masterOut = null;
     let sequenzaCorrente = [];
     let bpm = 60;
     const bpmMin = 10;
     const bpmMax = 120;
     let sequenzaVisibile = false;
+    let primaNotaVisibile = false;
 
     document.addEventListener('DOMContentLoaded', () => {
         inizializzaIntervalliControlli();
@@ -421,6 +431,11 @@
         document.getElementById('btn-genera').textContent = testi.generate;
         document.getElementById('btn-riproduci').textContent = testi.listen;
         document.getElementById('lang-label').textContent = testi.languageLabel;
+        aggiornaTestoBottonePrimaNota();
+        const displayPrimaNota = document.getElementById('first-note-display');
+        if (displayPrimaNota.style.display !== 'none' && sequenzaCorrente.length > 0) {
+            displayPrimaNota.textContent = testi.firstNoteIs + sequenzaCorrente[0].notaPartenza;
+        }
         aggiornaTestoBottoneToggle();
         aggiornaSegnapostoLingua();
     }
@@ -450,6 +465,27 @@
             `;
         });
         document.getElementById('sequence-display').innerHTML = htmlOutput;
+    }
+
+    function togglePrimaNota() {
+        if (sequenzaCorrente.length === 0) return;
+        primaNotaVisibile = !primaNotaVisibile;
+        const display = document.getElementById('first-note-display');
+        if (primaNotaVisibile) {
+            const testi = testiLingua[linguaCorrente];
+            display.textContent = testi.firstNoteIs + sequenzaCorrente[0].notaPartenza;
+            display.style.display = 'block';
+        } else {
+            display.style.display = 'none';
+        }
+        aggiornaTestoBottonePrimaNota();
+    }
+
+    function aggiornaTestoBottonePrimaNota() {
+        const btn = document.getElementById('btn-reveal-first');
+        if (btn) {
+            btn.textContent = primaNotaVisibile ? testiLingua[linguaCorrente].hideFirst : testiLingua[linguaCorrente].revealFirst;
+        }
     }
 
     function cambiaLingua(lang) {
@@ -524,7 +560,18 @@
     function inizializzaAudio() {
         if (!audioCtx) {
             audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            masterOut = audioCtx.createGain();
+            masterOut.connect(audioCtx.destination);
         }
+    }
+
+    function fermaAudio() {
+        if (!audioCtx) return;
+        if (masterOut) {
+            masterOut.disconnect();
+        }
+        masterOut = audioCtx.createGain();
+        masterOut.connect(audioCtx.destination);
     }
 
     function ottieniFreqDaSemitoni(semitoniTotali) {
@@ -585,7 +632,7 @@
         gainAttacco.connect(filtro);
 
         filtro.connect(gainMaster);
-        gainMaster.connect(audioCtx.destination);
+        gainMaster.connect(masterOut);
 
         oscFondo.start(t);
         oscCalore.start(t);
@@ -601,6 +648,9 @@
         const numIntervalli = parseInt(document.getElementById('id-num-intervalli').value) || 3;
         const intervalliSelezionati = ottieniIntervalliSelezionati();
         const direzionePreferita = ottieniDirezioneScelta();
+        document.getElementById('first-note-display').style.display = 'none';
+        primaNotaVisibile = false;
+        aggiornaTestoBottonePrimaNota();
         sequenzaCorrente = [];
         
         let semitoniCorrenti = 12 + Math.floor(Math.random() * 12);
@@ -657,6 +707,9 @@
 
     function suonaSequenza() {
         if (sequenzaCorrente.length === 0) return;
+
+        inizializzaAudio();
+        fermaAudio();
 
         const playMode = ottieniPlayMode();
         let tempoCumulato = 0;
