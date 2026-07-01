@@ -216,6 +216,11 @@
         }
         input:checked + .slider { background-color: #4a90e2; }
         input:checked + .slider:before { transform: translateX(22px); }
+        .keybinding-legend {
+            font-size: 13px;
+            color: #64748b;
+            margin-top: 20px;
+        }
     </style>
 </head>
 <body>
@@ -299,6 +304,10 @@
         <input type="number" id="play-start-index" min="1" value="1" disabled>
         <button id="btn-riproduci" class="btn-suona" onclick="suonaSequenzaDaInput()" disabled style="width: auto; flex-grow: 1; margin-bottom: 0;">Ascolta la Melodia</button>
     </div>
+
+    <div class="keybinding-legend" id="keybinding-legend">
+        <!-- Il testo verrà inserito da JavaScript -->
+    </div>
 </div>
 
 <script>
@@ -343,7 +352,8 @@
             revealFirst: 'Rivela 1a nota',
             firstNoteIs: 'La prima nota è: ',
             playFromHere: 'Suona da qui',
-            playStartText: 'Suona da intervallo:'
+            playStartText: 'Suona da intervallo:',
+            shortcuts: 'Scorciatoie: [Spazio] = Genera, [P] = Riproduci'
         },
         en: {
             pageTitle: '"FrizziPizzi" random interval generator',
@@ -369,7 +379,8 @@
             revealFirst: 'Reveal 1st Note',
             firstNoteIs: 'The first note is: ',
             playFromHere: 'Play from here',
-            playStartText: 'Play from interval:'
+            playStartText: 'Play from interval:',
+            shortcuts: 'Shortcuts: [Space] = Generate, [P] = Play'
         }
     };
     let linguaCorrente = 'it';
@@ -407,6 +418,23 @@
         inizializzaModalitaBottoni();
         aggiornaTempoDisplay();
         aggiornaTestiLingua();
+
+        document.addEventListener('keydown', (event) => {
+            const activeElement = document.activeElement;
+            const isTyping = ['INPUT', 'SELECT', 'TEXTAREA'].includes(activeElement.tagName);
+
+            if (isTyping) return;
+
+            if (event.code === 'Space') {
+                event.preventDefault();
+                document.getElementById('btn-genera').click();
+            } else if (event.key.toLowerCase() === 'p') {
+                const playButton = document.getElementById('btn-riproduci');
+                if (!playButton.disabled) {
+                    playButton.click();
+                }
+            }
+        });
     });
 
     function inizializzaIntervalliControlli() {
@@ -502,6 +530,7 @@
         document.getElementById('lang-label').textContent = testi.languageLabel;
         document.getElementById('play-start-text').textContent = testi.playStartText;
         document.getElementById('reveal-first-label').textContent = testi.revealFirst;
+        document.getElementById('keybinding-legend').textContent = testi.shortcuts;
         const displayPrimaNota = document.getElementById('first-note-display');
         if (displayPrimaNota.style.display !== 'none' && sequenzaCorrente.length > 0) {
             displayPrimaNota.textContent = testi.firstNoteIs + sequenzaCorrente[0].notaPartenza;
