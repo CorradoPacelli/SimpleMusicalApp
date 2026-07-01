@@ -174,6 +174,48 @@
             flex-shrink: 0;
         }
         .btn-play-step:hover { background-color: #27ae60; }
+
+        /* Stili per il nuovo switch toggle */
+        .switch-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 28px;
+        }
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 28px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        input:checked + .slider { background-color: #4a90e2; }
+        input:checked + .slider:before { transform: translateX(22px); }
     </style>
 </head>
 <body>
@@ -236,8 +278,14 @@
     </div>
 
     <div class="controls">
-        <button id="btn-reveal-first" class="btn-secondary" onclick="togglePrimaNota()">Rivela 1ª Nota</button>
         <button id="btn-toggle-view" class="btn-secondary" onclick="toggleSequenceView()">Nascondi Sequenza</button>
+        <div class="switch-control">
+            <span id="reveal-first-label">Rivela 1a nota</span>
+            <label class="switch">
+                <input type="checkbox" id="reveal-first-toggle" onchange="togglePrimaNota()" checked>
+                <span class="slider"></span>
+            </label>
+        </div>
     </div>
     <div id="first-note-display" style="display: none; color: #4a90e2; font-weight: bold; margin: 15px 0; text-align: center; font-size: 16px;"></div>
 
@@ -292,8 +340,7 @@
             directionDesc: 'Discendente',
             hideSequence: 'Nascondi Sequenza',
             showSequence: 'Mostra Sequenza',
-            revealFirst: 'Rivela 1ª Nota',
-            hideFirst: 'Nascondi 1ª Nota',
+            revealFirst: 'Rivela 1a nota',
             firstNoteIs: 'La prima nota è: ',
             playFromHere: 'Suona da qui',
             playStartText: 'Suona da intervallo:'
@@ -320,7 +367,6 @@
             hideSequence: 'Hide Sequence',
             showSequence: 'Show Sequence',
             revealFirst: 'Reveal 1st Note',
-            hideFirst: 'Hide 1st Note',
             firstNoteIs: 'The first note is: ',
             playFromHere: 'Play from here',
             playStartText: 'Play from interval:'
@@ -353,7 +399,7 @@
     const bpmMin = 10;
     const bpmMax = 120;
     let sequenzaVisibile = false;
-    let primaNotaVisibile = false;
+    let primaNotaVisibile = true;
 
     document.addEventListener('DOMContentLoaded', () => {
         inizializzaIntervalliControlli();
@@ -455,7 +501,7 @@
         document.getElementById('btn-riproduci').textContent = testi.listen;
         document.getElementById('lang-label').textContent = testi.languageLabel;
         document.getElementById('play-start-text').textContent = testi.playStartText;
-        aggiornaTestoBottonePrimaNota();
+        document.getElementById('reveal-first-label').textContent = testi.revealFirst;
         const displayPrimaNota = document.getElementById('first-note-display');
         if (displayPrimaNota.style.display !== 'none' && sequenzaCorrente.length > 0) {
             displayPrimaNota.textContent = testi.firstNoteIs + sequenzaCorrente[0].notaPartenza;
@@ -495,23 +541,15 @@
     }
 
     function togglePrimaNota() {
-        if (sequenzaCorrente.length === 0) return;
-        primaNotaVisibile = !primaNotaVisibile;
-        const display = document.getElementById('first-note-display');
-        if (primaNotaVisibile) {
+        const checkbox = document.getElementById('reveal-first-toggle');
+        primaNotaVisibile = checkbox.checked;
+
+        // Se una sequenza esiste già, aggiorna subito la vista
+        if (sequenzaCorrente.length > 0) {
+            const display = document.getElementById('first-note-display');
             const testi = testiLingua[linguaCorrente];
             display.textContent = testi.firstNoteIs + sequenzaCorrente[0].notaPartenza;
-            display.style.display = 'block';
-        } else {
-            display.style.display = 'none';
-        }
-        aggiornaTestoBottonePrimaNota();
-    }
-
-    function aggiornaTestoBottonePrimaNota() {
-        const btn = document.getElementById('btn-reveal-first');
-        if (btn) {
-            btn.textContent = primaNotaVisibile ? testiLingua[linguaCorrente].hideFirst : testiLingua[linguaCorrente].revealFirst;
+            display.style.display = primaNotaVisibile ? 'block' : 'none';
         }
     }
 
@@ -675,9 +713,6 @@
         const numIntervalli = parseInt(document.getElementById('id-num-intervalli').value) || 3;
         const intervalliSelezionati = ottieniIntervalliSelezionati();
         const direzionePreferita = ottieniDirezioneScelta();
-        document.getElementById('first-note-display').style.display = 'none';
-        primaNotaVisibile = false;
-        aggiornaTestoBottonePrimaNota();
         sequenzaCorrente = [];
         
         let semitoniCorrenti = 12 + Math.floor(Math.random() * 12);
@@ -733,6 +768,15 @@
         playStartIndex.max = sequenzaCorrente.length;
         playStartIndex.value = 1;
 
+        // Mostra o nasconde la prima nota in base allo stato del toggle
+        const displayPrimaNota = document.getElementById('first-note-display');
+        if (primaNotaVisibile) {
+            const testi = testiLingua[linguaCorrente];
+            displayPrimaNota.textContent = testi.firstNoteIs + sequenzaCorrente[0].notaPartenza;
+            displayPrimaNota.style.display = 'block';
+        } else {
+            displayPrimaNota.style.display = 'none';
+        }
         suonaSequenza();
     }
 
